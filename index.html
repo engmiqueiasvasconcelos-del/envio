@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DYNAMIC - Envio de projetos</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="theme-color" content="#0b3a75">
+<style>
+html,body{margin:0;height:100%;font:15px Arial,sans-serif;background:#eef1f6}
+body{display:flex;flex-direction:column}
+#topo{display:none;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#0b3a75;color:#fff}
+button{background:#f07c1e;color:#fff;border:0;border-radius:8px;padding:9px 20px;font-weight:bold;cursor:pointer}
+iframe{flex:1;border:0;width:100%}
+#aviso{display:none;margin:60px auto;padding:24px;max-width:380px;text-align:center}
+</style></head><body>
+<div id="topo"><span id="dica">Deixe o envio de projetos no seu computador ou celular.</span><button id="instalar">Instalar aplicativo</button></div>
+<p id="aviso">Abra o link que você recebeu da DYNAMIC Engenharia.</p>
+<iframe id="form" title="Envio de projeto"></iframe>
+<script>
+const EXEC = 'https://script.google.com/macros/s/AKfycbyyUJMcqiAchP7LIefchSfekDLR2g9eUumNA29bDVahqaj_QmEF6qRlh4hFLVPNOupIow/exec';
+// a chave da empresa vem no link e fica guardada para o aplicativo instalado
+const doLink = new URLSearchParams(location.search).get('p');
+if (/^[0-9a-f]{16}$/.test(doLink || '')) localStorage.setItem('chave', doLink);
+const chave = localStorage.getItem('chave');
+if (chave) form.src = EXEC + '?p=' + chave; else { form.remove(); aviso.style.display = 'block'; }
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let pedido = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; if (chave && !instalado) topo.style.display = 'flex'; });
+instalar.onclick = async () => { pedido.prompt(); await pedido.userChoice; topo.style.display = 'none'; };
+addEventListener('appinstalled', () => topo.style.display = 'none');
+// iPhone não tem o botão de instalar: só a instrução
+if (chave && !instalado && /iphone|ipad/i.test(navigator.userAgent)) {
+  topo.style.display = 'flex'; instalar.remove();
+  dica.textContent = 'Para instalar: botão Compartilhar > Adicionar à Tela de Início.';
+}
+</script></body></html>
