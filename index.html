@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DYNAMIC - Envio de projetos</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="theme-color" content="#0b3a75">
 <style>
 html,body{margin:0;height:100%;font:15px Arial,sans-serif;background:#eef1f6}
@@ -18,18 +18,22 @@ iframe{flex:1;border:0;width:100%}
 const EXEC = 'https://script.google.com/macros/s/AKfycbyyUJMcqiAchP7LIefchSfekDLR2g9eUumNA29bDVahqaj_QmEF6qRlh4hFLVPNOupIow/exec';
 // a chave da empresa vem no link e fica guardada para o aplicativo instalado
 const doLink = new URLSearchParams(location.search).get('p');
-if (/^[0-9a-f]{16}$/.test(doLink || '')) localStorage.setItem('chave', doLink);
-const chave = localStorage.getItem('chave');
+// link avulso: só o formulário, sem instalar e sem trocar a chave guardada
+const avulso = doLink === 'ad03e26167d249ef';
+if (!avulso && /^[0-9a-f]{16}$/.test(doLink || '')) localStorage.setItem('chave', doLink);
+const chave = avulso ? doLink : localStorage.getItem('chave');
+const podeInstalar = chave && chave !== 'ad03e26167d249ef';
+if (podeInstalar) document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
 if (chave) form.src = EXEC + '?p=' + chave; else { form.remove(); aviso.style.display = 'block'; }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if (podeInstalar && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 let pedido = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; if (chave && !instalado) topo.style.display = 'flex'; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; if (podeInstalar && !instalado) topo.style.display = 'flex'; });
 instalar.onclick = async () => { pedido.prompt(); await pedido.userChoice; topo.style.display = 'none'; };
 addEventListener('appinstalled', () => topo.style.display = 'none');
 // iPhone não tem o botão de instalar: só a instrução
-if (chave && !instalado && /iphone|ipad/i.test(navigator.userAgent)) {
+if (podeInstalar && !instalado && /iphone|ipad/i.test(navigator.userAgent)) {
   topo.style.display = 'flex'; instalar.remove();
   dica.textContent = 'Para instalar: botão Compartilhar > Adicionar à Tela de Início.';
 }
